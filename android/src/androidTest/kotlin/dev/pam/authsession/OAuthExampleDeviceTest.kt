@@ -2,9 +2,11 @@ package dev.pam.authsession
 
 import android.content.Intent
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.json.JSONObject
@@ -22,7 +24,8 @@ import java.net.URL
  * (examples/oauth/app, installed by CI) against the example OAuth server
  * (examples/oauth/idp on the computer running the emulator, 10.0.2.2:8765).
  * PAM Native's testId is not visible to UiAutomator, so the test finds the
- * app's buttons and status line by their text.
+ * app's buttons and status line by their text. Every test starts from a cold
+ * start of the example: the screen a previous test left also has "Sign in".
  */
 @RunWith(AndroidJUnit4::class)
 class OAuthExampleDeviceTest {
@@ -37,14 +40,15 @@ class OAuthExampleDeviceTest {
         val context = instrumentation.context
         val launch = context.packageManager.getLaunchIntentForPackage(app)
         assertNotNull("the example app $app is not installed", launch)
+        device.executeShellCommand("am force-stop $app")
         context.startActivity(launch!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        assertTrue("the example did not show its sign-in screen", device.wait(Until.hasObject(By.text("Sign in")), BOOT_MILLIS))
+        assertTrue("the example did not show its sign-in screen", device.wait(Until.hasObject(By.text("Signed out")), BOOT_MILLIS))
     }
 
     @Test
     fun signsInWithPkceAndTheAppReceivesTheCode() {
         val before = successfulExchanges()
-        device.findObject(By.text("Sign in")).click()
+        press("Sign in")
         allowOnTheProviderPage()
         assertStatus("Signed in as dev@example.com", FLOW_MILLIS)
         assertEquals("the server saw one more exchange with every check passed", before + 1, successfulExchanges())
@@ -52,24 +56,54 @@ class OAuthExampleDeviceTest {
 
     @Test
     fun closingThePageIsCancelledWithinOneSecondAndASecondSessionWorks() {
-        device.findObject(By.text("Sign in")).click()
+        press("Sign in")
         assertTrue("the provider page did not open", device.wait(Until.hasObject(By.text("Allow")), FLOW_MILLIS))
-        val pressed = SystemClock.elapsedRealtime()
-        device.pressBack()
-        assertStatus("Cancelled", CANCEL_MILLIS)
-        val elapsed = SystemClock.elapsedRealtime() - pressed
-        assertTrue("Cancelled took $elapsed ms", elapsed <= CANCEL_MILLIS)
+        device.waitForIdle()
+        val pressed = pressBackNow()
+        val elapsed = millisUntil(By.text("Cancelled"), pressed, GIVE_UP_MILLIS)
+        assertNotNull("the status never became \"Cancelled\"", elapsed)
+        assertTrue("Cancelled took $elapsed ms after BACK", elapsed!! <= CANCEL_MILLIS)
 
-        device.findObject(By.text("Sign in")).click()
+        press("Sign in")
         allowOnTheProviderPage()
         assertStatus("Signed in as dev@example.com", FLOW_MILLIS)
     }
 
     @Test
     fun anotherAppsSchemeIsRefusedWithoutOpeningAnything() {
-        device.findObject(By.text("Use another app's scheme")).click()
+        press("Use another app's scheme")
         assertStatus("InvalidArguments invalidScheme", FLOW_MILLIS)
         assertEquals("the app stayed in front", app, device.currentPackageName)
+    }
+
+    private fun press(text: String) {
+        val button = device.wait(Until.findObject(By.text(text)), FLOW_MILLIS)
+        assertNotNull("no \"$text\" on screen; in front: ${device.currentPackageName}", button)
+        button.click()
+    }
+
+    /**
+     * Injects BACK and returns the moment its key-up was delivered.
+     * UiDevice.pressBack() returns only after waiting up to 1 s for a window
+     * event and then for idle, which a timing taken around it would count.
+     */
+    private fun pressBackNow(): Long {
+        val automation = instrumentation.uiAutomation
+        val downTime = SystemClock.uptimeMillis()
+        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            val event = KeyEvent(downTime, SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_BACK, 0)
+            assertTrue("BACK was not injected", automation.injectInputEvent(event, true))
+        }
+        return SystemClock.elapsedRealtime()
+    }
+
+    /** Milliseconds from [since] until [selector] is on screen (checked every 20 ms), or null after [giveUpMillis]. */
+    private fun millisUntil(selector: BySelector, since: Long, giveUpMillis: Long): Long? {
+        while (SystemClock.elapsedRealtime() - since <= giveUpMillis) {
+            if (device.hasObject(selector)) return SystemClock.elapsedRealtime() - since
+            SystemClock.sleep(20)
+        }
+        return null
     }
 
     private fun allowOnTheProviderPage() {
@@ -99,5 +133,8 @@ class OAuthExampleDeviceTest {
         const val BOOT_MILLIS = 60_000L
         const val FLOW_MILLIS = 30_000L
         const val CANCEL_MILLIS = 1_000L
+
+        /** Waits past the limit, so a failure says how late "Cancelled" came. */
+        const val GIVE_UP_MILLIS = 10_000L
     }
 }
