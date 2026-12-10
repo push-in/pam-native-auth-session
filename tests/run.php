@@ -291,6 +291,20 @@ check('authorizationCode() refuses a wrong or missing state, a provider error an
     } catch (AuthorizationResponseException $error) {
         same([AuthorizationResponseException::PROVIDER_ERROR, 'access_denied', 'The user said no'], [$error->reason, $error->providerError, $error->providerDescription]);
     }
+
+    // Another app can send the callback scheme an error first (Custom Tabs fallback): without
+    // the state it is not the provider's answer, and its text never reaches the exception.
+    same(AuthorizationResponseException::STATE_MISMATCH, refusal(static fn (): string => completed('myapp:/oauth?error=access_denied&error_description=Call%20support%20at%20%2B1-555')->authorizationCode('xyz')), 'error without state');
+    same(AuthorizationResponseException::STATE_MISMATCH, refusal(static fn (): string => completed('myapp://oauth?error=access_denied&state=other')->authorizationCode('xyz')), 'error with another state');
+
+    try {
+        completed('myapp://oauth?state=xyz&error=server_error%0Aforged&error_description=line%0D%0Abreak%1B%5B31m'.str_repeat('a', 300))->authorizationCode('xyz');
+        throw new RuntimeException('a provider error was accepted');
+    } catch (AuthorizationResponseException $error) {
+        same('server_errorforged', $error->providerError, 'error keeps printable ASCII');
+        same('linebreak[31m'.str_repeat('a', AuthorizationResponseException::PROVIDER_TEXT_LIMIT - 13), $error->providerDescription, 'description keeps printable ASCII, cut');
+        same(0, preg_match('/[^\x20-\x7E]/', $error->getMessage()), 'message has no control characters');
+    }
 });
 
 check('a result keeps its status consistent', static function (): void {

@@ -107,9 +107,14 @@ The session ends only on one of the app's own URL schemes, `android.deepLinks` a
 - iOS: the scheme must be in the app's `CFBundleURLTypes` (PAM Native writes `ios.urlSchemes` there), without the development diagnostics scheme;
 - Android: the callback must resolve to one of the app's own activities. The plugin asks the package manager about the request's `redirect_uri` when it is on the callback scheme (so a deep link with a `host` or `pathPrefix` matches), and about `<scheme>://callback` otherwise.
 
-Prefer a reverse-DNS scheme (`com.example.app`), as [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252#section-7.1) recommends: another app can claim a short custom scheme, but the Auth Tab and ASWebAuthenticationSession hand the redirect straight back to the app that opened them.
+Prefer a reverse-DNS scheme (`com.example.app`), as [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252#section-7.1) recommends. The Auth Tab and ASWebAuthenticationSession hand the redirect straight back to the app that opened them, whoever else claims the scheme.
 
-On Android without Auth Tab, the redirect reaches the app as a deep link, so `Linking` listeners and deep link routes also see it. Keep the callback path (`/oauth`) out of your routes.
+On Android without Auth Tab (the Custom Tabs fallback), the redirect is an ordinary deep link. Any app on the device can send one to your scheme while the session is open, and an app that registers the same scheme can receive the real redirect, code included ([RFC 8252 §8.1](https://www.rfc-editor.org/rfc/rfc8252#section-8.1)). The plugin ends the session on the first deep link it gets, so:
+
+- your authorization server **must** require PKCE for this client, so an intercepted code is useless without the verifier, which never leaves the app;
+- read the result only through `authorizationCode($state)`, never from `$result->url`: it drops a redirect, `error` redirects included, whose `state` is not the one the app sent.
+
+`Linking` listeners and deep link routes also see that deep link. Keep the callback path (`/oauth`) out of your routes.
 
 <a id="platform-support"></a>
 ## <picture><img src=".github/assets/icons/grid.svg" width="22" height="22" alt=""></picture> Platform support
@@ -125,8 +130,8 @@ Android adds no permission. The plugin's manifest declares a `<queries>` entry f
 <a id="security"></a>
 ## <picture><img src=".github/assets/icons/shield.svg" width="22" height="22" alt=""></picture> Security
 
-- Always send PKCE (S256) and a random `state`, and check the state with `authorizationCode()`, which compares it in constant time.
-- Treat the callback URL as untrusted input: `authorizationCode()` reads `code`, `state` and `error` from the query, or from the fragment with `response_mode=fragment`, and keeps the first of a repeated parameter.
+- Always send PKCE (S256) and a random `state`, and check the state with `authorizationCode()`, which compares it in constant time. On Android's Custom Tabs fallback, PKCE is what keeps an intercepted code useless (see [Callback scheme](#callback-scheme)): require it on the server.
+- Treat the callback URL as untrusted input, and never read `$result->url` yourself. `authorizationCode()` reads `code`, `state` and `error` from the query, or from the fragment with `response_mode=fragment`, and keeps the first of a repeated parameter. It checks the state before anything else, so an `error` redirect without the app's state is `stateMismatch`, and keeps only printable ASCII (at most 200 characters) of the provider's `error` and `error_description`.
 - Never put a client secret in the app. Public clients use PKCE; confidential exchanges happen on your server.
 
 <a id="testing"></a>

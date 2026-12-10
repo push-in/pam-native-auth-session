@@ -44,7 +44,8 @@ final readonly class AuthSessionResult
      * the code alone is useless without it.
      *
      * @throws AuthorizationResponseException when the session did not complete, the
-     *         provider answered with an `error`, the state does not match, or there is no code
+     *         state does not match (also on an `error` redirect), the provider answered
+     *         with an `error`, or there is no code
      */
     public function authorizationCode(string $expectedState): string
     {
@@ -55,12 +56,14 @@ final readonly class AuthSessionResult
             throw new InvalidArgumentException('Pass the state the authorization request carried.');
         }
         $parameters = self::parameters($this->url);
-        if (isset($parameters['error'])) {
-            throw AuthorizationResponseException::fromProvider($parameters['error'], $parameters['error_description'] ?? null);
-        }
+        // The state comes first, for errors too (RFC 6749 §4.1.2.1 returns it with them):
+        // a redirect another app sent without it is not the provider's answer.
         $state = $parameters['state'] ?? '';
         if (!hash_equals($expectedState, $state)) {
             throw new AuthorizationResponseException(AuthorizationResponseException::STATE_MISMATCH, 'The callback state is not the one this app sent.');
+        }
+        if (isset($parameters['error'])) {
+            throw AuthorizationResponseException::fromProvider($parameters['error'], $parameters['error_description'] ?? null);
         }
         $code = $parameters['code'] ?? '';
         if ($code === '') {
