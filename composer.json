@@ -1,0 +1,52 @@
+{
+    "name": "pushinbr/pam-native-auth-session",
+    "description": "Sign in with OAuth 2.0 and OpenID Connect providers from PHP in PAM Native: ASWebAuthenticationSession on iOS, Auth Tab and Custom Tabs on Android.",
+    "type": "pam-native-plugin",
+    "keywords": [
+        "pam",
+        "pam-native",
+        "oauth",
+        "openid-connect",
+        "pkce",
+        "auth-tab",
+        "custom-tabs",
+        "aswebauthenticationsession"
+    ],
+    "homepage": "https://github.com/push-in/pam-native-auth-session",
+    "license": "Apache-2.0",
+    "support": {
+        "issues": "https://github.com/push-in/pam-native-auth-session/issues",
+        "source": "https://github.com/push-in/pam-native-auth-session"
+    },
+    "require": {
+        "php": "^8.5",
+        "pushinbr/pam-native": "^1.55"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "pushinbr/pam-native-plugin-kit": "^0.5.2",
+        "pushinbr/pam-native-testing": "^0.4.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Pam\\AuthSession\\": "src/"
+        }
+    },
+    "extra": {
+        "pam-native": {
+            "plugin": "pam-native.plugin.json"
+        }
+    },
+    "scripts": {
+        "analyse": "phpstan analyse --no-progress",
+        "test": "php tests/run.php",
+        "verify": [
+            "@analyse",
+            "@test"
+        ]
+    },
+    "config": {
+        "platform-check": true,
+        "sort-packages": true
+    }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The device test reads the example OAuth server's /exchanges over plain http on 10.0.2.2. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 11+ package visibility: the test launches the example app. -->
+    <queries>
+        <package android:name="dev.pam.examples.oauth.debug" />
+    </queries>
+    <application android:usesCleartextTraffic="true" />
+</manifest>

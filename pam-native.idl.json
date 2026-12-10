@@ -1,0 +1,25 @@
+{
+    "$schema": "vendor/pushinbr/pam-native-plugin-kit/resources/pam-native.idl.schema.json",
+    "version": 1,
+    "namespace": "Pam.AuthSession",
+    "enums": {
+        "AuthSessionStatus": {
+            "Completed": 1,
+            "Cancelled": 2,
+            "Unavailable": 3,
+            "InvalidArguments": 4
+        }
+    },
+    "records": {
+        "AuthSessionRequest": {
+            "url": "string",
+            "callbackScheme": "string",
+            "ephemeral": "bool"
+        },
+        "AuthSessionResult": {
+            "status": "AuthSessionStatus",
+            "url": "string?",
+            "error": "string?"
+        }
+    }
+}

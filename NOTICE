@@ -1,0 +1,13 @@
+pam-native-auth-session
+Copyright 2026 Pushin
+
+This product includes software developed by Pushin as part of the PAM
+ecosystem (https://github.com/push-in/pam), licensed under the Apache
+License, Version 2.0.
+
+The Android implementation calls AndroidX Browser (androidx.browser:browser),
+licensed under the Apache License, Version 2.0, which the application's build
+downloads from Google's Maven repository. It is not redistributed here.
+
+The iOS implementation calls Apple's AuthenticationServices framework, part
+of the iOS SDK.
