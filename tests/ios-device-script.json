@@ -1,0 +1,18 @@
+[
+    {"launch": true},
+    {"waitFor": "Sign in", "timeout": 90},
+    {"tapId": "signIn"},
+    {"alert": "Continue"},
+    {"waitFor": "Allow", "timeout": 30},
+    {"shot": "provider-page"},
+    {"tap": "Allow"},
+    {"expectText": "status", "contains": ["Signed in as dev@example.com"], "timeout": 30},
+    {"tapId": "signIn"},
+    {"alert": "Continue"},
+    {"waitFor": "Allow", "timeout": 30},
+    {"tap": "Cancel"},
+    {"expectText": "status", "contains": ["Cancelled"], "timeout": 1},
+    {"tapId": "foreignScheme"},
+    {"expectText": "status", "contains": ["InvalidArguments invalidScheme"], "timeout": 5},
+    {"shot": "end"}
+]

@@ -1,0 +1,20 @@
+{
+    "name": "pam-examples/oauth-demo",
+    "description": "Minimal PAM Native app that signs in with pushinbr/pam-native-auth-session against a local OAuth server.",
+    "type": "project",
+    "license": "Apache-2.0",
+    "require": {
+        "php": "^8.5",
+        "pushinbr/pam-native": "^1.55",
+        "pushinbr/pam-native-auth-session": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "config": {
+        "platform-check": true,
+        "sort-packages": true
+    }
+}
