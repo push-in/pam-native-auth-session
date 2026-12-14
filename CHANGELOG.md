@@ -3,6 +3,12 @@
 All notable changes to `pushinbr/pam-native-auth-session` are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- `AuthSession::start()` returns `Thenable<AuthSessionResult>`, so PHPStan accepts `->then(function (AuthSessionResult $session) { ... })`, the README's example, and checks the callback's type. Requires PAM Native 1.58 (`composer.json` and `pam-native.plugin.json`), where `Thenable` became generic. PHPDoc only: no runtime change.
+
 ## 0.1.0 - 2026-12-10
 
 ### Added

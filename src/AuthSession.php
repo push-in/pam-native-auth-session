@@ -60,6 +60,7 @@ final class AuthSession
 
     private const int MAX_URL_BYTES = 8_192;
 
+    /** @var Promise<AuthSessionResult>|null */
     private static ?Promise $open = null;
 
     private function __construct()
@@ -79,7 +80,7 @@ final class AuthSession
      * @param bool   $ephemeral      do not share cookies with the browser, so the person
      *                               signs in again (iOS; Android has no such mode and ignores it)
      *
-     * @return Thenable fulfilled with an AuthSessionResult
+     * @return Thenable<AuthSessionResult> fulfilled with an AuthSessionResult
      */
     public static function start(string $authorizeUrl, string $callbackScheme, bool $ephemeral = false): Thenable
     {
@@ -90,6 +91,7 @@ final class AuthSession
         if (self::$open !== null) {
             return Promise::resolved(new AuthSessionResult(AuthSessionStatus::Unavailable, error: self::ERROR_IN_PROGRESS));
         }
+        /** @var Promise<AuthSessionResult> $promise settle() resolves it with an AuthSessionResult only */
         $promise = new Promise();
         self::$open = $promise;
         try {
@@ -136,6 +138,7 @@ final class AuthSession
         return self::ERROR_INVALID_URL;
     }
 
+    /** @param Promise<AuthSessionResult> $promise */
     private static function settle(Promise $promise, AuthSessionResult $result): void
     {
         if (self::$open === $promise) {

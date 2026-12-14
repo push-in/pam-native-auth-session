@@ -21,7 +21,7 @@ One PHP call opens the provider's page in the system's authentication browser an
 <a id="install"></a>
 ## <picture><img src=".github/assets/icons/terminal.svg" width="22" height="22" alt=""></picture> Install
 
-Inside a PAM Native project (core 1.55 or later):
+Inside a PAM Native project (core 1.58 or later):
 
 ```sh
 pam composer require pushinbr/pam-native-auth-session
